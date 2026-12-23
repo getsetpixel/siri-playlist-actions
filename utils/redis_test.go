@@ -11,6 +11,24 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestInitRedis_MissingURL(t *testing.T) {
+	t.Setenv("KV_URL", "")
+
+	pool, err := InitRedis()
+
+	require.Nil(t, pool)
+	require.EqualError(t, err, "KV_URL environment variable is not set")
+}
+
+func TestInitRedis_InvalidURL(t *testing.T) {
+	t.Setenv("KV_URL", "invalid://localhost")
+
+	pool, err := InitRedis()
+
+	require.Nil(t, pool)
+	require.ErrorContains(t, err, "failed to connect to Redis")
+}
+
 type mockConn struct {
 	data  map[string][]byte
 	calls []string

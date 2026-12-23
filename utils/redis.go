@@ -10,28 +10,34 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-var redisPool *redis.Pool
-
 func InitRedis() (*redis.Pool, error) {
 	redisURL := os.Getenv("KV_URL")
 	if redisURL == "" {
-		log.Fatal("❌ KV_URL environment variable is not set")
+		return nil, fmt.Errorf("KV_URL environment variable is not set")
 	}
 
-	redisPool = &redis.Pool{
+	pool := &redis.Pool{
 		MaxIdle:   10,
 		MaxActive: 100,
 		Wait:      true,
 		Dial: func() (redis.Conn, error) {
 			c, err := redis.DialURL(redisURL)
 			if err != nil {
-				log.Fatalf("❌ Failed to connect to Redis: %v", err)
+				return nil, fmt.Errorf("failed to connect to Redis: %w", err)
 			}
 			return c, nil
 		},
 	}
 
-	return redisPool, nil
+	conn := pool.Get()
+	if err := conn.Err(); err != nil {
+		conn.Close()
+		pool.Close()
+		return nil, fmt.Errorf("failed to connect to Redis: %w", err)
+	}
+	conn.Close()
+
+	return pool, nil
 }
 
 // Stores API key and token data
